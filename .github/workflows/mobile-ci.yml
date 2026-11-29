@@ -1,0 +1,29 @@
+# À placer à la RACINE du dépôt Git (le dossier qui contient fintrack-mobile/ et frontend/),
+# pas dans fintrack-mobile/.
+name: Mobile CI
+
+on:
+  push:
+    branches: [main]
+    paths: ['fintrack-mobile/**']
+  pull_request:
+    paths: ['fintrack-mobile/**']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fintrack-mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: fintrack-mobile/package-lock.json
+      - run: npm ci
+      - run: npm test -- --ci
+      # Quand tu auras lancé « npx expo lint » une première fois (il crée eslint.config.js),
+      # ajoute l'étape suivante :
+      # - run: npx expo lint

@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "FinTrack",
+    "slug": "fintrack",
+    "version": "1.0.0",
+    "scheme": "fintrack",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.fintrack.mobile"
+    },
+    "android": {
+      "package": "com.fintrack.mobile"
+    },
+    "updates": {
+      "enabled": false,
+      "checkAutomatically": "NEVER"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-asset",
+      "expo-status-bar",
+      "expo-font",
+      "expo-notifications"
+    ]
+  }
+}
