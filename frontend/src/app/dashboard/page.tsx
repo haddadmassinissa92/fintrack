@@ -246,7 +246,7 @@ export default function DashboardPage() {
         <WalletBar currency={currency} />
 
         {/* Sélecteur de mois & barre d'onglets ergonomique */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-zinc-200 dark:border-zinc-800 pb-3">
+        <div className="flex flex-col gap-3 border-b border-zinc-200 dark:border-zinc-800 pb-3">
           {/* Navigation par onglets avec retour à la ligne automatique */}
           <div className="flex flex-wrap items-center gap-1.5">
             <button
@@ -322,34 +322,36 @@ export default function DashboardPage() {
             </button>
           </div>
 
-          {/* Navigation temporelle (mois) */}
-          <div className="flex items-center gap-2 self-start sm:self-end lg:self-center shrink-0 pt-1 lg:pt-0">
-            <button
-              onClick={goToPrevMonth}
-              aria-label="Mois précédent"
-              className="p-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-500 hover:text-accent-600 transition"
-            >
-              <ChevronLeft size={16} strokeWidth={2} />
-            </button>
-            <span className="text-sm font-medium capitalize min-w-[130px] text-center">
-              {monthLabel}
-            </span>
-            <button
-              onClick={goToNextMonth}
-              disabled={isCurrentMonth}
-              aria-label="Mois suivant"
-              className="p-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-500 hover:text-accent-600 transition disabled:opacity-30 disabled:hover:text-zinc-500"
-            >
-              <ChevronRight size={16} strokeWidth={2} />
-            </button>
-            {!isCurrentMonth && (
+          {/* Navigation temporelle (mois) - ligne dédiée avec retour à la ligne propre */}
+          <div className="flex items-center justify-between sm:justify-start gap-2 pt-1 border-t border-zinc-100 dark:border-zinc-800/60">
+            <div className="flex items-center gap-2">
               <button
-                onClick={goToToday}
-                className="text-xs text-accent-600 hover:underline ml-1"
+                onClick={goToPrevMonth}
+                aria-label="Mois précédent"
+                className="p-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-500 hover:text-accent-600 transition"
               >
-                Aujourd&apos;hui
+                <ChevronLeft size={16} strokeWidth={2} />
               </button>
-            )}
+              <span className="text-sm font-semibold capitalize min-w-[130px] text-center text-zinc-800 dark:text-zinc-200">
+                {monthLabel}
+              </span>
+              <button
+                onClick={goToNextMonth}
+                disabled={isCurrentMonth}
+                aria-label="Mois suivant"
+                className="p-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-500 hover:text-accent-600 transition disabled:opacity-30 disabled:hover:text-zinc-500"
+              >
+                <ChevronRight size={16} strokeWidth={2} />
+              </button>
+              {!isCurrentMonth && (
+                <button
+                  onClick={goToToday}
+                  className="text-xs font-medium text-accent-600 hover:underline ml-1 px-2 py-0.5 rounded bg-accent-50 dark:bg-accent-950/40"
+                >
+                  Aujourd&apos;hui
+                </button>
+              )}
+            </div>
           </div>
         </div>
 

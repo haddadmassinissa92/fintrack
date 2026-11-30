@@ -6,12 +6,18 @@
     "scheme": "fintrack",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.fintrack.mobile"
+      "bundleIdentifier": "com.HM.fintrack.mobile"
     },
     "android": {
-      "package": "com.fintrack.mobile"
+      "package": "com.HM.fintrack.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
     },
     "updates": {
       "enabled": false,

@@ -19,6 +19,11 @@ const {
   setup2FA,
   enable2FA,
   disable2FA,
+  setupPin,
+  verifyPin,
+  disablePin,
+  updatePinSettings,
+  unlockWithPassword,
 } = require("../controllers/auth.controller");
 const protectRoute = require("../middlewares/protectRoute");
 
@@ -67,5 +72,12 @@ router.post("/2fa/verify-login", authLimiter, verifyLogin2FA);
 router.post("/2fa/setup", protectRoute, setup2FA);
 router.post("/2fa/enable", protectRoute, enable2FA);
 router.post("/2fa/disable", protectRoute, disable2FA);
+
+// Routes Verrouillage par Code PIN & Biométrie
+router.post("/pin/setup", protectRoute, setupPin);
+router.post("/pin/verify", protectRoute, verifyPin);
+router.post("/pin/disable", protectRoute, disablePin);
+router.put("/pin/settings", protectRoute, updatePinSettings);
+router.post("/pin/unlock-password", protectRoute, unlockWithPassword);
 
 module.exports = router;

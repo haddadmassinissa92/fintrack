@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import RegisterServiceWorker from "@/components/RegisterServiceWorker";
 import OfflineIndicator from "@/components/OfflineIndicator";
+import PinLockOverlay from "@/components/PinLockOverlay";
 
 // Police Google chargée localement par Next.js (pas de requête externe au
 // chargement de la page, tout est intégré au build) — bien plus soignée
@@ -86,6 +87,7 @@ export default function RootLayout({
       <body className="antialiased">
         <RegisterServiceWorker />
         <OfflineIndicator />
+        <PinLockOverlay />
         {children}
       </body>
     </html>

@@ -30,6 +30,13 @@ const {
   verifyBackupCode,
   buildOtpAuthUrl,
 } = require("../totp.service");
+const {
+  validatePinFormat,
+  validateTimeout,
+  generatePinSalt,
+  hashPin,
+  verifyPin,
+} = require("../pin.service");
 
 // Génère le jeton JWT (valable 30 jours) et le place dans un cookie
 // httpOnly — jamais lisible en JavaScript côté navigateur, donc protégé
@@ -57,16 +64,7 @@ const generateTokenAndSetCookie = (userId, tokenVersion, res) => {
     ...cookieOptions,
     maxAge: 30 * 24 * 60 * 60 * 1000,
   });
-
-  return token;
 };
-
-// Une application mobile envoie l'en-tête "X-Client: mobile" : elle n'a pas de
-// cookie fiable, donc on lui renvoie AUSSI le jeton dans le corps de la
-// réponse (à stocker dans le coffre sécurisé du téléphone). Le site web, lui,
-// ne reçoit jamais le jeton dans le corps : il reste dans le cookie httpOnly.
-const withMobileToken = (req, token, payload) =>
-  req.get("x-client") === "mobile" ? { ...payload, token } : payload;
 
 exports.signup = async (req, res) => {
   try {
@@ -109,16 +107,14 @@ exports.signup = async (req, res) => {
     ];
     await Category.insertMany(defaultCategories);
 
-    const token = generateTokenAndSetCookie(newUser._id, newUser.tokenVersion, res);
+    generateTokenAndSetCookie(newUser._id, newUser.tokenVersion, res);
 
-    res.status(201).json(
-      withMobileToken(req, token, {
-        _id: newUser._id,
-        username: newUser.username,
-        email: newUser.email,
-        currency: newUser.currency,
-      }),
-    );
+    res.status(201).json({
+      _id: newUser._id,
+      username: newUser.username,
+      email: newUser.email,
+      currency: newUser.currency,
+    });
   } catch (error) {
     logger.error({ err: error }, "Erreur lors de l'inscription");
     res.status(500).json({ message: "Erreur serveur." });
@@ -152,17 +148,15 @@ exports.login = async (req, res) => {
       });
     }
 
-    const token = generateTokenAndSetCookie(user._id, user.tokenVersion, res);
+    generateTokenAndSetCookie(user._id, user.tokenVersion, res);
 
-    res.status(200).json(
-      withMobileToken(req, token, {
-        _id: user._id,
-        username: user.username,
-        email: user.email,
-        currency: user.currency,
-        twoFactorEnabled: false,
-      }),
-    );
+    res.status(200).json({
+      _id: user._id,
+      username: user.username,
+      email: user.email,
+      currency: user.currency,
+      twoFactorEnabled: false,
+    });
   } catch (error) {
     logger.error({ err: error }, "Erreur lors de la connexion");
     res.status(500).json({ message: "Erreur serveur." });
@@ -210,17 +204,15 @@ exports.verifyLogin2FA = async (req, res) => {
       return res.status(400).json({ message: "Code 2FA ou code de secours incorrect." });
     }
 
-    const token = generateTokenAndSetCookie(user._id, user.tokenVersion, res);
+    generateTokenAndSetCookie(user._id, user.tokenVersion, res);
 
-    res.status(200).json(
-      withMobileToken(req, token, {
-        _id: user._id,
-        username: user.username,
-        email: user.email,
-        currency: user.currency,
-        twoFactorEnabled: true,
-      }),
-    );
+    res.status(200).json({
+      _id: user._id,
+      username: user.username,
+      email: user.email,
+      currency: user.currency,
+      twoFactorEnabled: true,
+    });
   } catch (error) {
     logger.error({ err: error }, "Erreur lors de la vérification 2FA");
     res.status(500).json({ message: "Erreur serveur." });
@@ -607,6 +599,152 @@ exports.disable2FA = async (req, res) => {
     res.status(200).json({ message: "Double authentification désactivée avec succès." });
   } catch (error) {
     logger.error({ err: error }, "Erreur lors de la désactivation du 2FA");
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// Configuration initiale ou modification du Code PIN
+exports.setupPin = async (req, res) => {
+  try {
+    const { pin, autoLockTimeout, biometricsEnabled } = req.body;
+    if (!validatePinFormat(pin)) {
+      return res.status(400).json({ message: "Le code PIN doit comporter exactement 4 chiffres." });
+    }
+    const user = await User.findById(req.user._id);
+    const salt = generatePinSalt();
+    const hash = hashPin(pin, salt);
+
+    user.pinCodeEnabled = true;
+    user.pinCodeHash = hash;
+    user.pinCodeSalt = salt;
+    if (autoLockTimeout !== undefined && validateTimeout(autoLockTimeout)) {
+      user.autoLockTimeout = Number(autoLockTimeout);
+    }
+    if (biometricsEnabled !== undefined) {
+      user.biometricsEnabled = Boolean(biometricsEnabled);
+    }
+    await user.save();
+
+    res.status(200).json({
+      message: "Code PIN configuré avec succès !",
+      user: {
+        ...req.user.toObject(),
+        pinCodeEnabled: true,
+        autoLockTimeout: user.autoLockTimeout,
+        biometricsEnabled: user.biometricsEnabled,
+      },
+    });
+  } catch (error) {
+    logger.error({ err: error }, "Erreur lors de la configuration du code PIN");
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// Vérification du code PIN pour déverrouiller
+exports.verifyPin = async (req, res) => {
+  try {
+    const { pin } = req.body;
+    const user = await User.findById(req.user._id);
+
+    if (!user.pinCodeEnabled || !user.pinCodeHash || !user.pinCodeSalt) {
+      return res.status(400).json({ message: "Le code PIN n'est pas activé." });
+    }
+
+    const isValid = verifyPin(pin, user.pinCodeSalt, user.pinCodeHash);
+    if (!isValid) {
+      return res.status(400).json({ message: "Code PIN incorrect." });
+    }
+
+    res.status(200).json({ success: true, message: "Code PIN validé." });
+  } catch (error) {
+    logger.error({ err: error }, "Erreur lors de la vérification du code PIN");
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// Désactivation du code PIN
+exports.disablePin = async (req, res) => {
+  try {
+    const { password, pin } = req.body;
+    const user = await User.findById(req.user._id);
+
+    if (!user.pinCodeEnabled) {
+      return res.status(400).json({ message: "Le code PIN n'est pas activé." });
+    }
+
+    let isAuthorized = false;
+    if (password) {
+      isAuthorized = await bcrypt.compare(password, user.password);
+    } else if (pin) {
+      isAuthorized = verifyPin(pin, user.pinCodeSalt, user.pinCodeHash);
+    }
+
+    if (!isAuthorized) {
+      return res.status(400).json({ message: "Mot de passe ou code PIN incorrect." });
+    }
+
+    user.pinCodeEnabled = false;
+    user.pinCodeHash = null;
+    user.pinCodeSalt = null;
+    user.biometricsEnabled = false;
+    await user.save();
+
+    res.status(200).json({
+      message: "Code PIN désactivé avec succès.",
+      user: {
+        ...req.user.toObject(),
+        pinCodeEnabled: false,
+        biometricsEnabled: false,
+      },
+    });
+  } catch (error) {
+    logger.error({ err: error }, "Erreur lors de la désactivation du code PIN");
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// Mise à jour du délai d'auto-verrouillage et biométrie
+exports.updatePinSettings = async (req, res) => {
+  try {
+    const { autoLockTimeout, biometricsEnabled } = req.body;
+    const user = await User.findById(req.user._id);
+
+    if (autoLockTimeout !== undefined && validateTimeout(autoLockTimeout)) {
+      user.autoLockTimeout = Number(autoLockTimeout);
+    }
+    if (biometricsEnabled !== undefined) {
+      user.biometricsEnabled = Boolean(biometricsEnabled);
+    }
+    await user.save();
+
+    res.status(200).json({
+      message: "Préférences de verrouillage mises à jour.",
+      user: {
+        ...req.user.toObject(),
+        autoLockTimeout: user.autoLockTimeout,
+        biometricsEnabled: user.biometricsEnabled,
+      },
+    });
+  } catch (error) {
+    logger.error({ err: error }, "Erreur lors de la mise à jour des préférences de verrouillage");
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// Déverrouillage de secours par mot de passe du compte
+exports.unlockWithPassword = async (req, res) => {
+  try {
+    const { password } = req.body;
+    const user = await User.findById(req.user._id);
+
+    const isValid = await bcrypt.compare(password, user.password);
+    if (!isValid) {
+      return res.status(400).json({ message: "Mot de passe incorrect." });
+    }
+
+    res.status(200).json({ success: true, message: "Déverrouillage réussi." });
+  } catch (error) {
+    logger.error({ err: error }, "Erreur lors du déverrouillage");
     res.status(500).json({ message: "Erreur serveur." });
   }
 };

@@ -76,6 +76,28 @@ const userSchema = new mongoose.Schema(
         used: { type: Boolean, default: false },
       },
     ],
+
+    // Verrouillage par Code PIN & Biométrie
+    pinCodeEnabled: {
+      type: Boolean,
+      default: false,
+    },
+    pinCodeHash: {
+      type: String,
+      default: null,
+    },
+    pinCodeSalt: {
+      type: String,
+      default: null,
+    },
+    autoLockTimeout: {
+      type: Number,
+      default: 5,
+    },
+    biometricsEnabled: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true },
 );

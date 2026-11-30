@@ -11,12 +11,7 @@ const logger = require("../logger");
 
 const protectRoute = async (req, res, next) => {
   try {
-    // Navigateur : cookie httpOnly. Application mobile : en-tête
-    // "Authorization: Bearer <jeton>" (un téléphone n'a pas de cookie fiable).
-    // Le jeton est le même JWT dans les deux cas, vérifié exactement pareil.
-    const authHeader = req.get("authorization") || "";
-    const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
-    const token = req.cookies.jwt || bearerToken;
+    const token = req.cookies.jwt;
     if (!token) {
       return res.status(401).json({ message: "Non autorisé, connecte-toi." });
     }
@@ -24,7 +19,7 @@ const protectRoute = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     const user = await User.findById(decoded.userId).select(
-      "-password -twoFactorSecret -twoFactorTempSecret -twoFactorBackupCodes"
+      "-password -twoFactorSecret -twoFactorTempSecret -twoFactorBackupCodes -pinCodeHash -pinCodeSalt"
     );
     if (!user) {
       return res.status(401).json({ message: "Utilisateur introuvable." });
