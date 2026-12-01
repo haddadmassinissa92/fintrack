@@ -2,18 +2,18 @@
   "expo": {
     "name": "FinTrack",
     "slug": "fintrack",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "scheme": "fintrack",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.HM.fintrack.mobile"
+      "bundleIdentifier": "com.hm.fintrack.mobile"
     },
     "android": {
-      "package": "com.HM.fintrack.mobile",
-      "versionCode": 2,
+      "package": "com.hm.fintrack.mobile",
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",

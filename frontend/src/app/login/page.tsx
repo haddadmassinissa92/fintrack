@@ -186,6 +186,12 @@ export default function LoginPage() {
             </button>
           </form>
         )}
+
+        <p className="text-xs text-center text-zinc-400 mt-6">
+          <Link href="/privacy" className="hover:text-accent-600 hover:underline transition">
+            Politique de confidentialité
+          </Link>
+        </p>
       </div>
     </div>
   );

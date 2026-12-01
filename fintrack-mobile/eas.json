@@ -9,11 +9,15 @@
       "android": {
         "buildType": "apk"
       },
-      "env": { "EXPO_PUBLIC_API_URL": "https://fintrack-backend-k4fu.onrender.com/api" }
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://fintrack-backend-k4fu.onrender.com/api",
+        "EXPO_PUBLIC_PRIVACY_URL": "https://fintrack-frontend-beta.vercel.app/privacy"
+      }
     },
     "production": {
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://fintrack-backend-k4fu.onrender.com/api"
+        "EXPO_PUBLIC_API_URL": "https://fintrack-backend-k4fu.onrender.com/api",
+        "EXPO_PUBLIC_PRIVACY_URL": "https://fintrack-frontend-beta.vercel.app/privacy"
       }
     }
   }
