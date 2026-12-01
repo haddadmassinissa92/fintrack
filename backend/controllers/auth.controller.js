@@ -64,20 +64,31 @@ const generateTokenAndSetCookie = (userId, tokenVersion, res) => {
     ...cookieOptions,
     maxAge: 30 * 24 * 60 * 60 * 1000,
   });
+
+  return token;
 };
+
+// Une application mobile envoie l'en-tête "X-Client: mobile" : elle n'a pas de
+// cookie fiable, donc on lui renvoie AUSSI le jeton dans le corps de la
+// réponse (à stocker dans le coffre sécurisé du téléphone). Le site web, lui,
+// ne reçoit jamais le jeton dans le corps : il reste dans le cookie httpOnly.
+const withMobileToken = (req, token, payload) =>
+  (req.get("x-client") || "").toLowerCase() === "mobile" ? { ...payload, token } : payload;
 
 exports.signup = async (req, res) => {
   try {
-    const { username, email, password } = req.body;
+    const rawUsername = typeof req.body.username === "string" ? req.body.username.trim() : "";
+    const cleanEmail = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const { password } = req.body;
 
-    if (!username || !email || !password) {
+    if (!rawUsername || !cleanEmail || !password) {
       return res.status(400).json({ message: "Tous les champs sont requis." });
     }
     if (password.length < 6) {
       return res.status(400).json({ message: "Le mot de passe doit faire au moins 6 caractères." });
     }
 
-    const existingUser = await User.findOne({ $or: [{ email }, { username }] });
+    const existingUser = await User.findOne({ $or: [{ email: cleanEmail }, { username: rawUsername }] });
     if (existingUser) {
       return res.status(400).json({ message: "Cet email ou ce nom d'utilisateur est déjà utilisé." });
     }
@@ -85,7 +96,11 @@ exports.signup = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    const newUser = await User.create({ username, email, password: hashedPassword });
+    const newUser = await User.create({
+      username: rawUsername,
+      email: cleanEmail,
+      password: hashedPassword,
+    });
 
     // Copie les catégories de départ dans le compte du nouvel utilisateur —
     // à partir de là, elles lui appartiennent et peuvent être renommées ou
@@ -107,14 +122,17 @@ exports.signup = async (req, res) => {
     ];
     await Category.insertMany(defaultCategories);
 
-    generateTokenAndSetCookie(newUser._id, newUser.tokenVersion, res);
+    const token = generateTokenAndSetCookie(newUser._id, newUser.tokenVersion, res);
 
-    res.status(201).json({
-      _id: newUser._id,
-      username: newUser.username,
-      email: newUser.email,
-      currency: newUser.currency,
-    });
+    res.status(201).json(
+      withMobileToken(req, token, {
+        _id: newUser._id,
+        username: newUser.username,
+        email: newUser.email,
+        currency: newUser.currency,
+        twoFactorEnabled: false,
+      }),
+    );
   } catch (error) {
     logger.error({ err: error }, "Erreur lors de l'inscription");
     res.status(500).json({ message: "Erreur serveur." });
@@ -123,8 +141,13 @@ exports.signup = async (req, res) => {
 
 exports.login = async (req, res) => {
   try {
-    const { email, password } = req.body;
-    const user = await User.findOne({ email });
+    const cleanEmail = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const { password } = req.body;
+    if (!cleanEmail || !password) {
+      return res.status(400).json({ message: "Email ou mot de passe incorrect." });
+    }
+
+    const user = await User.findOne({ email: cleanEmail });
 
     if (!user) {
       return res.status(400).json({ message: "Email ou mot de passe incorrect." });
@@ -148,15 +171,17 @@ exports.login = async (req, res) => {
       });
     }
 
-    generateTokenAndSetCookie(user._id, user.tokenVersion, res);
+    const token = generateTokenAndSetCookie(user._id, user.tokenVersion, res);
 
-    res.status(200).json({
-      _id: user._id,
-      username: user.username,
-      email: user.email,
-      currency: user.currency,
-      twoFactorEnabled: false,
-    });
+    res.status(200).json(
+      withMobileToken(req, token, {
+        _id: user._id,
+        username: user.username,
+        email: user.email,
+        currency: user.currency,
+        twoFactorEnabled: false,
+      }),
+    );
   } catch (error) {
     logger.error({ err: error }, "Erreur lors de la connexion");
     res.status(500).json({ message: "Erreur serveur." });
@@ -204,15 +229,17 @@ exports.verifyLogin2FA = async (req, res) => {
       return res.status(400).json({ message: "Code 2FA ou code de secours incorrect." });
     }
 
-    generateTokenAndSetCookie(user._id, user.tokenVersion, res);
+    const token = generateTokenAndSetCookie(user._id, user.tokenVersion, res);
 
-    res.status(200).json({
-      _id: user._id,
-      username: user.username,
-      email: user.email,
-      currency: user.currency,
-      twoFactorEnabled: true,
-    });
+    res.status(200).json(
+      withMobileToken(req, token, {
+        _id: user._id,
+        username: user.username,
+        email: user.email,
+        currency: user.currency,
+        twoFactorEnabled: true,
+      }),
+    );
   } catch (error) {
     logger.error({ err: error }, "Erreur lors de la vérification 2FA");
     res.status(500).json({ message: "Erreur serveur." });
@@ -281,8 +308,8 @@ exports.updateCurrency = async (req, res) => {
 // deviner quels emails sont inscrits sur le service.
 exports.forgotPassword = async (req, res) => {
   try {
-    const { email } = req.body;
-    const user = await User.findOne({ email });
+    const cleanEmail = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const user = cleanEmail ? await User.findOne({ email: cleanEmail }) : null;
 
     if (user) {
       const resetToken = crypto.randomBytes(32).toString("hex");

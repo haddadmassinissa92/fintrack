@@ -70,10 +70,10 @@ function generateTOTP(secret, timeStepSeconds = 30, forTime = Date.now()) {
 }
 
 /**
- * Vérifie un code TOTP saisi avec une fenêtre de tolérance (par défaut ±1 pas de 30 secondes)
- * pour compenser d'éventuels décalages d'horloge.
+ * Vérifie un code TOTP saisi avec une fenêtre de tolérance (par défaut ±2 pas de 30 secondes)
+ * pour compenser d'éventuels décalages d'horloge ou latence réseau sur mobile.
  */
-function verifyTOTP(token, secret, window = 1) {
+function verifyTOTP(token, secret, window = 2) {
   if (!token || !secret) return false;
   const cleanedToken = token.toString().trim().replace(/[\s-]/g, "");
   if (!/^\d{6}$/.test(cleanedToken)) return false;

@@ -18,6 +18,7 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
+  const [useBackupCode, setUseBackupCode] = useState(false);
   const [preAuthToken, setPreAuthToken] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -38,13 +39,14 @@ export default function Login() {
   };
 
   const submitCode = async () => {
-    if (!code.trim()) {
+    const cleanCode = code.trim();
+    if (!cleanCode) {
       setError('Saisis le code de ton application ou un code de secours.');
       return;
     }
     setLoading(true);
     setError(null);
-    const result = await verify2FA(preAuthToken, code);
+    const result = await verify2FA(preAuthToken, cleanCode);
     setLoading(false);
     if (!result.ok) setError(result.message);
   };
@@ -53,23 +55,37 @@ export default function Login() {
     return (
       <AuthShell
         title="Vérification en deux étapes"
-        subtitle="Entre le code à 6 chiffres de ton application d'authentification, ou un code de secours."
+        subtitle={
+          useBackupCode
+            ? 'Entre un de tes codes de secours (ex. a1b2-c3d4).'
+            : "Entre le code à 6 chiffres de ton application d'authentification."
+        }
       >
         <Input
-          label="Code"
+          label={useBackupCode ? 'Code de secours' : 'Code à 6 chiffres'}
           value={code}
           onChangeText={setCode}
-          keyboardType="number-pad"
+          keyboardType={useBackupCode ? 'default' : 'number-pad'}
           autoComplete="one-time-code"
           maxLength={12}
         />
         <Banner message={error} />
         <Button title="Valider" onPress={submitCode} loading={loading} />
         <Button
+          title={useBackupCode ? 'Utiliser le code à 6 chiffres' : 'Utiliser un code de secours'}
+          variant="ghost"
+          onPress={() => {
+            setUseBackupCode((v) => !v);
+            setCode('');
+            setError(null);
+          }}
+        />
+        <Button
           title="Retour"
           variant="ghost"
           onPress={() => {
             setPreAuthToken(null);
+            setUseBackupCode(false);
             setCode('');
             setError(null);
           }}

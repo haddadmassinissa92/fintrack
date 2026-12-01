@@ -34,7 +34,7 @@ const router = express.Router();
 // les 15 minutes)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: 25,
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: "Trop de tentatives. Réessayez dans quelques minutes." },
